@@ -1,0 +1,68 @@
+name: Gate Verdict
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Gate Verdict: records the coordinator's gate verdict on the exact commit it gated
+# (#175, G1; operator rulings 2026-11-05: the operator fires this dispatch after
+# reading the coordinator's verdict, Q1 (a); a workflow_dispatch posting a commit
+# status, Q2 (a)).
+#
+# scripts/ci/gate_verdict.py refuses unless the PR is open against main and its
+# current head equals the input SHA; then it posts the commit status
+# `Gate Verdict` = success on that SHA, the reference as its description. A later
+# push or a merge of main makes a new head with no status, so a required
+# `Gate Verdict` context blocks the merge again.
+#
+# workflow_dispatch runs this file, and the script, as they are on the ref it is
+# dispatched from. The job's `if:` and the script both refuse any ref but main;
+# a dispatch from another branch would run that branch's copies, so the operator
+# runs it from the Actions tab with the branch set to main. The job's own name
+# differs from the status context so the two never share a name.
+# ─────────────────────────────────────────────────────────────────────────────
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "PR number"
+        required: true
+        type: number
+      sha:
+        description: "The 40-character head SHA the coordinator gated"
+        required: true
+        type: string
+      reference:
+        description: "Verdict reference: Library path or project-chat link (at most 140 characters)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  statuses: write
+  pull-requests: read
+
+concurrency:
+  group: gate-verdict-${{ inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  record-gate-verdict:
+    name: Record Gate Verdict
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Post Gate Verdict on the gated SHA (refuses unless it is the PR head)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ inputs.pr }}
+          GATED_SHA: ${{ inputs.sha }}
+          VERDICT_REF: ${{ inputs.reference }}
+        run: python3.13 scripts/ci/gate_verdict.py --pr "$PR_NUMBER" --sha "$GATED_SHA" --reference "$VERDICT_REF"

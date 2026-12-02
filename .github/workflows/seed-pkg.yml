@@ -1,0 +1,18 @@
+name: Seed Package
+on: workflow_dispatch
+permissions:
+  contents: read
+  packages: write
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the seed image, linked to this repository
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IMG="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/qtp-s2-seed"
+          printf 'FROM busybox:1.36\nLABEL org.opencontainers.image.source=https://github.com/%s\n' "$GITHUB_REPOSITORY" > Dockerfile
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -t "$IMG:seed" .
+          docker push "$IMG:seed"

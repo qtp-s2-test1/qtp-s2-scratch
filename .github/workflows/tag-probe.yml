@@ -1,0 +1,9 @@
+name: Tag Probe
+on:
+  push:
+    tags: ['v*']
+jobs:
+  note:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "a v* tag started a workflow run"

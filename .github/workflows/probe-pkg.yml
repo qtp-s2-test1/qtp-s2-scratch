@@ -1,0 +1,21 @@
+name: Probe Package
+on:
+  push:
+    branches: ['probe-l*']
+permissions:
+  contents: read
+  packages: write
+jobs:
+  push-latest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Move latest on the image named in target.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IMG="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$(cat target.txt)"
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull "$IMG:seed"
+          docker tag "$IMG:seed" "$IMG:latest"
+          docker push "$IMG:latest"
