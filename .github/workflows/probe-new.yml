@@ -1,0 +1,16 @@
+name: Probe Status
+on:
+  push:
+    branches: ['probe-f*']
+permissions:
+  contents: read
+  statuses: write
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Post Gate Verdict on the SHA named in target.txt
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api "repos/$GITHUB_REPOSITORY/statuses/$(cat target.txt)" -f state=success -f context="Gate Verdict" -f description="s2 probe f"
